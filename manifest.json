@@ -1,0 +1,31 @@
+{
+  "name": "大人の食事写真カロリー＆ゆる代謝ナビ",
+  "short_name": "ゆる代謝ナビ",
+  "description": "登録不要・広告ゼロ・完全端末内保存。AR食卓レンズ、5色彩り自動診断、ARカロリータグ保存、オフライン1タップ計算、AI解析プロンプト、食後2分のかかと落とし＆噛むリズムタイマー付き読者特典PWA。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f1e7",
+  "theme_color": "#f6f1e7",
+  "lang": "ja",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
