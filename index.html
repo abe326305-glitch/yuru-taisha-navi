@@ -371,7 +371,7 @@
   .ar-video-wrap { position: relative; flex: 1; overflow: hidden; background: #071110; }
   #arVideo { width: 100%; height: 100%; object-fit: cover; display: block; }
   .ar-hud-top {
-    position: absolute; top: calc(10px + var(--safe-top)); left: 12px; right: 12px; z-index: 5;
+    position: absolute; top: calc(20px + var(--safe-top)); left: 22px; right: 22px; z-index: 5;
     display: flex; flex-direction: column; gap: 6px; pointer-events: none;
   }
   .ar-hud-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; pointer-events: auto; }
@@ -404,7 +404,26 @@
     border-top: 1px solid rgba(226, 189, 122, 0.35);
     display: flex; flex-direction: column; gap: 8px;
   }
-  .ar-guide-chips { display: flex; justify-content: center; gap: 6px; }
+  .ar-guide-chips { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; }
+  .ar-quick-wrap { display: flex; align-items: center; gap: 6px; overflow-x: auto; padding: 2px 0 4px; -webkit-overflow-scrolling: touch; }
+  .ar-quick-label { flex: 0 0 auto; font-size: 10.5px; color: #e8c785; font-weight: 700; padding-right: 2px; }
+  .ar-qchip {
+    flex: 0 0 auto; background: rgba(255,255,255,0.12); border: 1px solid rgba(226,189,122,0.42);
+    color: #faf6ed; border-radius: 999px; padding: 5px 10px; font-size: 11px; cursor: pointer;
+    white-space: nowrap;
+  }
+  .ar-qchip:active { background: rgba(67,221,168,0.28); border-color: #43dda8; }
+  .ar-qchip.clear { border-color: rgba(238,130,119,0.5); color: #f6b8b0; }
+  .ar-live-kcal-float {
+    position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 6;
+    background: rgba(12, 32, 29, 0.86); backdrop-filter: blur(8px);
+    border: 1.5px solid rgba(226,189,122,0.85); color: #faf6ed;
+    border-radius: 14px; padding: 6px 14px; text-align: center; min-width: 170px; max-width: 90%;
+    pointer-events: none; box-shadow: 0 6px 18px rgba(0,0,0,0.4);
+  }
+  .ar-live-kcal-float.hidden { display: none; }
+  .ar-live-kcal-float .big { font-size: 18px; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
+  .ar-live-kcal-float .sub { font-size: 10.5px; color: #cfe6df; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ar-gchip {
     background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.22);
     color: #e6f2ee; border-radius: 999px; padding: 5px 11px; font-size: 11.5px; cursor: pointer;
@@ -477,9 +496,13 @@
     <div class="ar-guide-overlay">
       <div id="arGuideRing" class="ar-guide-ring fist">こぶし目安（主食）</div>
     </div>
+    <div id="arLiveKcalFloat" class="ar-live-kcal-float hidden">
+      <div class="big" id="arFloatKcal">推定 0 kcal</div>
+      <div class="sub" id="arFloatSub">タップで加算</div>
+    </div>
     <div class="ar-hud-top">
       <div class="ar-hud-row">
-        <span class="ar-pill" id="arKcalHud">AR食卓レンズ｜彩りチェック中</span>
+        <span class="ar-pill" id="arKcalHud">カロリー未設定｜下で選ぶか撮影後にAI判定</span>
         <button type="button" class="ar-gchip" id="closeArBtn">× 閉じる</button>
       </div>
       <div class="ar-live-colors">
@@ -495,12 +518,14 @@
     </div>
   </div>
   <div class="ar-hud-bottom">
+    <div class="ar-quick-wrap" id="arQuickBar" aria-label="AR画面クイックメニュー選択"></div>
     <div class="ar-guide-chips">
       <button type="button" class="ar-gchip active" data-guide="fist">こぶし(主食)</button>
       <button type="button" class="ar-gchip" data-guide="palm">手のひら(主菜)</button>
       <button type="button" class="ar-gchip" data-guide="none">ガイドOFF</button>
     </div>
     <button type="button" class="btn btn-primary" id="arShutterBtn" style="background:linear-gradient(135deg,#43dda8,#2cb487);color:#052019;">📸 この食卓を撮影して診断</button>
+    <div style="font-size:10.5px;color:#b4ccc5;text-align:center;">※完全無料・安全のため、自動kcal認識は「下のクイック選択」または「撮影後に無料AI連携」方式です</div>
   </div>
 </div>
 
@@ -564,6 +589,7 @@
           <div class="ar-toolbar">
             <button type="button" class="chip-mini active" id="toggleArTagBtn">🏷️ ARタグ ON</button>
             <button type="button" class="chip-mini" id="resetArPosBtn">↺ 位置リセット</button>
+            <button type="button" class="chip-mini" id="quickAiCopyBtn">🤖 AI判定コピー</button>
             <button type="button" class="chip-mini" id="downloadArImgBtn">💾 タグ付き保存</button>
           </div>
         </div>
@@ -775,14 +801,17 @@
       { n: 'ラーメン', k: 580 }, { n: 'かけそば/うどん', k: 320 },
       { n: '天ぷらそば', k: 480 }, { n: 'パスタ', k: 650 },
       { n: 'カレーライス', k: 760 }, { n: '牛丼(並)', k: 640 },
-      { n: 'おにぎり1個', k: 180 }, { n: 'サンドイッチ', k: 330 }
+      { n: 'おにぎり1個', k: 180 }, { n: 'サンドイッチ', k: 330 },
+      { n: 'フライドポテト(S)', k: 230 }, { n: 'フライドポテト(M)', k: 410 },
+      { n: 'ハンバーガー', k: 260 }, { n: 'たこ焼き(6個)', k: 320 }
     ],
     '年末年始・ごちそう': [
       { n: '切り餅(1個)', k: 120 }, { n: 'お雑煮(餅2個)', k: 310 },
       { n: 'おせち小皿セット', k: 420 }, { n: '寄せ鍋(1人前)', k: 380 },
       { n: 'すき焼き(1人前)', k: 680 }, { n: 'ローストチキン', k: 360 },
       { n: 'ショートケーキ', k: 340 }, { n: 'ピザ(1切れ)', k: 250 },
-      { n: 'おしるこ・ぜんざい', k: 260 }, { n: 'みかん(1個)', k: 45 }
+      { n: 'おしるこ・ぜんざい', k: 260 }, { n: 'みかん(1個)', k: 45 },
+      { n: 'ドーナツ(1個)', k: 240 }, { n: 'チョコレート(3粒)', k: 100 }
     ],
     'お酒・おつまみ': [
       { n: '生ビール(中)', k: 200 }, { n: 'ハイボール', k: 90 },
@@ -1039,9 +1068,19 @@
     document.getElementById('arTagKcal').textContent = kcal > 0 ? `推定 ${kcal.toLocaleString()} kcal` : '推定 -- kcal';
     document.getElementById('arTagSub').textContent = subLabel;
 
-    // Also update AR Lens HUD if open
+    // Also update AR Lens HUD & floating live badge if open
     const arHud = document.getElementById('arKcalHud');
-    if (arHud) arHud.textContent = kcal > 0 ? `ARレンズ｜推定 ${kcal.toLocaleString()} kcal` : 'AR食卓レンズ｜彩りチェック中';
+    if (arHud) arHud.textContent = kcal > 0 ? `ARレンズ｜推定 ${kcal.toLocaleString()} kcal` : 'カロリー未設定｜下で選ぶか撮影後にAI判定';
+    const arFloat = document.getElementById('arLiveKcalFloat');
+    if (arFloat) {
+      if (kcal > 0) {
+        arFloat.classList.remove('hidden');
+        document.getElementById('arFloatKcal').textContent = `✦ 推定 ${kcal.toLocaleString()} kcal`;
+        document.getElementById('arFloatSub').textContent = names || memo || `ゆる散歩 約${getBurnMinutes(kcal)}分目安`;
+      } else {
+        arFloat.classList.add('hidden');
+      }
+    }
 
     // Update burn hint under kcal input
     const hint = document.getElementById('burnHint');
@@ -1056,22 +1095,34 @@
   (function initArTagDrag() {
     let dragging = false;
     let pointerId = null;
+    let startX = 0, startY = 0, moved = 0;
     arTagEl.addEventListener('pointerdown', (e) => {
       dragging = true; pointerId = e.pointerId;
+      startX = e.clientX; startY = e.clientY; moved = 0;
       arTagEl.setPointerCapture(pointerId);
       e.preventDefault();
     });
     arTagEl.addEventListener('pointermove', (e) => {
       if (!dragging) return;
+      moved = Math.max(moved, Math.hypot(e.clientX - startX, e.clientY - startY));
       const rect = photoStage.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
       arTagPos.x = Math.max(0.18, Math.min(0.82, (e.clientX - rect.left) / rect.width));
       arTagPos.y = Math.max(0.16, Math.min(0.84, (e.clientY - rect.top) / rect.height));
       applyArTagPos();
     });
-    const stop = () => { dragging = false; pointerId = null; };
+    const stop = () => {
+      const wasTap = dragging && moved < 6;
+      dragging = false; pointerId = null;
+      if (wasTap) {
+        const inp = document.getElementById('kcalInput');
+        inp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(() => inp.focus(), 250);
+        showToast('ここにkcalを入力（または品目をタップ）するとARタグに反映されます');
+      }
+    };
     arTagEl.addEventListener('pointerup', stop);
-    arTagEl.addEventListener('pointercancel', stop);
+    arTagEl.addEventListener('pointercancel', () => { dragging = false; pointerId = null; });
   })();
 
   document.getElementById('toggleArTagBtn').addEventListener('click', (e) => {
@@ -1278,6 +1329,51 @@
     }
   }
 
+  // Quick food bar inside AR lens modal
+  const AR_QUICK_ITEMS = [
+    { n: 'フライドポテト(S)', k: 230 },
+    { n: 'フライドポテト(M)', k: 410 },
+    { n: 'ハンバーガー', k: 260 },
+    { n: 'たこ焼き(6個)', k: 320 },
+    { n: 'おにぎり1個', k: 180 },
+    { n: 'ラーメン', k: 580 },
+    { n: 'カレーライス', k: 760 },
+    { n: 'ごはん(普通)', k: 235 },
+    { n: 'ごはん(小盛)', k: 160 },
+    { n: '焼き魚(鮭/サバ)', k: 220 },
+    { n: 'サラダ(小)', k: 60 },
+    { n: '味噌汁', k: 40 },
+    { n: '唐揚げ(3個)', k: 260 },
+    { n: '生ビール(中)', k: 200 },
+    { n: 'ドーナツ(1個)', k: 240 },
+    { n: 'ショートケーキ', k: 340 }
+  ];
+  function renderArQuickBar() {
+    const bar = document.getElementById('arQuickBar');
+    if (!bar) return;
+    bar.innerHTML = '<span class="ar-quick-label">クイック加算：</span>';
+    AR_QUICK_ITEMS.forEach(item => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'ar-qchip';
+      b.textContent = `${item.n} +${item.k}`;
+      b.addEventListener('click', () => {
+        pickedFoods.push(item);
+        renderPicked(true);
+        showToast(`${item.n}（+${item.k}kcal）を追加しました`);
+      });
+      bar.appendChild(b);
+    });
+    const clr = document.createElement('button');
+    clr.type = 'button'; clr.className = 'ar-qchip clear';
+    clr.textContent = 'クリア';
+    clr.addEventListener('click', () => {
+      pickedFoods = [];
+      renderPicked(true);
+      showToast('選択をクリアしました');
+    });
+    bar.appendChild(clr);
+  }
+
   document.getElementById('openArLensBtn').addEventListener('click', openArLens);
   document.getElementById('closeArBtn').addEventListener('click', stopArLens);
   document.querySelectorAll('.ar-gchip[data-guide]').forEach(btn => {
@@ -1292,12 +1388,12 @@
   });
   document.getElementById('arShutterBtn').addEventListener('click', () => {
     if (!arVideo.videoWidth) return;
-    setPhotoFromCanvasSource(arVideo, arVideo.videoWidth, arVideo.videoHeight, 'AR撮影＆5色彩り診断しました ✨');
+    setPhotoFromCanvasSource(arVideo, arVideo.videoWidth, arVideo.videoHeight, 'AR撮影＆5色彩り診断しました ✨（kcal未設定なら下で選択かAI判定コピー）');
     stopArLens();
   });
 
   // ===== AI写真カロリー判定プロンプトコピー =====
-  document.getElementById('copyAiPromptBtn').addEventListener('click', () => {
+  function copyAiPhotoPrompt() {
     const promptText = [
       'この食事の写真を見て、以下の4点をやさしく簡潔に教えてください（医療指導ではなく日常の健康管理の目安としてお願いします）。',
       '1. 品目ごとの推定カロリーと合計カロリー（数値）',
@@ -1306,7 +1402,9 @@
       '4. 次の食事で足すとバランスが良くなる食材を1つ'
     ].join('\n');
     copyTextSafe(promptText, 'AI判定プロンプトをコピーしました！写真と一緒に貼ってください 🤖');
-  });
+  }
+  document.getElementById('copyAiPromptBtn').addEventListener('click', copyAiPhotoPrompt);
+  document.getElementById('quickAiCopyBtn').addEventListener('click', copyAiPhotoPrompt);
 
   // ===== オフライン1タップ食品選択 =====
   function renderCats() {
@@ -1851,6 +1949,7 @@
   renderGoalChips();
   renderCats();
   renderFoods();
+  renderArQuickBar();
   renderHabits();
   updateTodaySummary();
   updateArTagText();
