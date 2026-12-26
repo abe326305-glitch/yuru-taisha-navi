@@ -1,4 +1,4 @@
-const CACHE_NAME = 'yuru-taisha-navi-v3';
+const CACHE_NAME = 'yuru-taisha-navi-v4';
 const ASSETS = [
   './',
   './index.html',
